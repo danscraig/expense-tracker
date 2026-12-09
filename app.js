@@ -29,6 +29,9 @@
     pendingTrackDelete: null,
     tab: "home",
     homeRange: "month",
+    homeMonth: "",
+    txRange: "all",
+    txMonth: "",
   };
 
   // ---------- helpers ----------
@@ -224,6 +227,7 @@
     homeCategoryEl.value = categoryFilterEl.value;
 
     refreshYearFilter();
+    refreshMonthPickers();
   }
 
   // ---------- auth ----------
@@ -366,6 +370,10 @@
     document.getElementById("homeRangeSelect").value = r;
     rangeSelect.value = r;
     customRange.classList.add("hidden");
+    state.txRange = "all";
+    document.getElementById("txRangeSelect").value = "all";
+    document.getElementById("txMonthSelect").classList.add("hidden");
+    document.getElementById("homeMonthSelect").classList.toggle("hidden", r !== "pick");
   }
 
   function isCurrentTrackClosed() {
@@ -1456,6 +1464,9 @@
     state.categoryFilterValue = "";
     state.typeFilterValue = "";
     state.sourceFilterValue = "";
+    state.txRange = "all";
+    document.getElementById("txRangeSelect").value = "all";
+    document.getElementById("txMonthSelect").classList.add("hidden");
     searchInput.value = "";
     categoryFilter.value = "";
     dashCategoryFilter.value = "";
@@ -1473,12 +1484,28 @@
   document.getElementById("homeClearFiltersBtn").addEventListener("click", () => {
     state.homeRange = defaultRange();
     document.getElementById("homeRangeSelect").value = state.homeRange;
+    document.getElementById("homeMonthSelect").classList.add("hidden");
     clearAllFilters();
   });
   document.getElementById("homeRangeSelect").addEventListener("change", (e) => {
     state.homeRange = e.target.value;
+    document.getElementById("homeMonthSelect").classList.toggle("hidden", state.homeRange !== "pick");
     renderHome();
     updateFilterBadges();
+  });
+
+  document.getElementById("homeMonthSelect").addEventListener("change", (e) => {
+    state.homeMonth = e.target.value;
+    renderHome();
+  });
+  document.getElementById("txRangeSelect").addEventListener("change", (e) => {
+    state.txRange = e.target.value;
+    document.getElementById("txMonthSelect").classList.toggle("hidden", state.txRange !== "pick");
+    renderTable();
+  });
+  document.getElementById("txMonthSelect").addEventListener("change", (e) => {
+    state.txMonth = e.target.value;
+    renderTable();
   });
 
   // The Type filter lives only in the Transactions tab but also shapes the
@@ -1512,7 +1539,9 @@
   function renderTable() {
     updateFilterBadges();
     const q = normalize(state.search);
+    const inTxPeriod = periodMatcher(state.txRange, state.txMonth);
     let rows = state.data.filter((e) =>
+      inTxPeriod(e) &&
       (!q || normalize(e.note).includes(q) || normalize(displayCategory(e)).includes(q)) &&
       matchesFilters(e)
     );
@@ -2263,7 +2292,7 @@
 
   // "Filters (2)": how many filters are active, so a closed panel still tells you.
   function updateFilterBadges() {
-    const tx = [state.categoryFilterValue, state.typeFilterValue, state.sourceFilterValue].filter(Boolean).length;
+    const tx = [state.categoryFilterValue, state.typeFilterValue, state.sourceFilterValue].filter(Boolean).length + (state.txRange !== "all" ? 1 : 0);
     const dash = [state.categoryFilterValue, state.sourceFilterValue].filter(Boolean).length + (rangeSelect.value !== defaultRange() ? 1 : 0);
     document.getElementById("txFiltersBtn").innerHTML = "Filters" + (tx ? ` <span class="filters-count">${tx}</span>` : "");
     document.getElementById("dashFiltersBtn").innerHTML = "Filters" + (dash ? ` <span class="filters-count">${dash}</span>` : "");
@@ -2275,6 +2304,35 @@
 
   const homeFmtMonth = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
 
+  // "Pick a month…": the months that have entries (newest first), plus the current one.
+  function monthLabel(ym) {
+    const [y, m] = ym.split("-").map(Number);
+    return homeFmtMonth.format(new Date(y, m - 1, 1));
+  }
+  function refreshMonthPickers() {
+    const months = new Set([todayISO().slice(0, 7)]);
+    state.data.forEach((e) => months.add(e.date.slice(0, 7)));
+    const sorted = [...months].sort().reverse();
+    [["homeMonthSelect", "homeMonth"], ["txMonthSelect", "txMonth"]].forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      el.innerHTML = sorted.map((ym) => `<option value="${ym}">${monthLabel(ym)}</option>`).join("");
+      if (!sorted.includes(state[key])) state[key] = sorted[0];
+      el.value = state[key];
+    });
+  }
+  // Does an entry fall in the chosen period ("all", "month", "lastMonth", "year" or "pick")?
+  function periodMatcher(range, pickedYm) {
+    const now = new Date();
+    const ym = todayISO().slice(0, 7);
+    const lastM = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const lastYm = lastM.getFullYear() + "-" + String(lastM.getMonth() + 1).padStart(2, "0");
+    return (e) => range === "all" ||
+      (range === "month" && e.date.slice(0, 7) === ym) ||
+      (range === "lastMonth" && e.date.slice(0, 7) === lastYm) ||
+      (range === "year" && e.date.slice(0, 4) === ym.slice(0, 4)) ||
+      (range === "pick" && e.date.slice(0, 7) === pickedYm);
+  }
+
   function renderHome() {
     // Period, category and entries (monthly / manual) filters; the type is never filtered here.
     const now = new Date();
@@ -2282,10 +2340,7 @@
     const lastM = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const lastYm = lastM.getFullYear() + "-" + String(lastM.getMonth() + 1).padStart(2, "0");
     const range = state.homeRange;
-    const inPeriod = (e) => range === "all" ||
-      (range === "month" && e.date.slice(0, 7) === ym) ||
-      (range === "lastMonth" && e.date.slice(0, 7) === lastYm) ||
-      (range === "year" && e.date.slice(0, 4) === ym.slice(0, 4));
+    const inPeriod = periodMatcher(range, state.homeMonth);
     const hasFilter = !!(state.categoryFilterValue || state.sourceFilterValue);
     const month = state.data.filter((e) => inPeriod(e) &&
       (!state.categoryFilterValue || displayCategory(e) === state.categoryFilterValue) &&
@@ -2293,6 +2348,7 @@
 
     const periodLabel = range === "all" ? "All time"
       : range === "year" ? String(now.getFullYear())
+      : range === "pick" ? monthLabel(state.homeMonth)
       : homeFmtMonth.format(range === "lastMonth" ? lastM : now);
     document.getElementById("homeMonth").textContent = periodLabel + (currentTrack() && !currentTrack().is_general ? " · " + currentTrack().name : "");
     const spent = month.filter((e) => e.type === "expense").reduce((s, e) => s + e.amount, 0);

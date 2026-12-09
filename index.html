@@ -86,7 +86,9 @@
             <option value="lastMonth">Last month</option>
             <option value="year">This year</option>
             <option value="all">All time</option>
+            <option value="pick">Pick a month…</option>
           </select>
+          <select id="homeMonthSelect" class="hidden" aria-label="Month"></select>
           <select id="homeCategoryFilter" aria-label="Category">
             <option value="">All Categories</option>
           </select>
@@ -207,6 +209,14 @@
         <div class="table-filters">
           <input type="text" id="searchInput" placeholder="Search note or category...">
          <div class="filters-panel" id="txFilters">
+          <select id="txRangeSelect" aria-label="Period">
+            <option value="all" selected>All time</option>
+            <option value="month">This month</option>
+            <option value="lastMonth">Last month</option>
+            <option value="year">This year</option>
+            <option value="pick">Pick a month…</option>
+          </select>
+          <select id="txMonthSelect" class="hidden" aria-label="Month"></select>
           <select id="categoryFilter">
             <option value="">All Categories</option>
           </select>
