@@ -2288,13 +2288,6 @@
     document.getElementById("homeInvested").textContent = fmtMoney(invested);
     renderHomePie(month);
 
-    // Progress towards the part of income you can spend (SPEND_TARGET_PCT, 60%).
-    // Until this month's salary shows up in the transactions, the monthly (recurring)
-    // income rules stand in for it.
-    // (Only for this month with nothing filtered, since it compares all spending with all income.)
-    if (range === "month" && !hasFilter) renderHomeMeter(month, spent, income);
-    else document.getElementById("homeMeterBlock").classList.add("hidden");
-
     const recent = month.slice()
       .sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0))
       .slice(0, 6);
@@ -2347,34 +2340,6 @@
         plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => `${c.label}: ${fmtMoney(c.parsed)} (${pct(c.parsed)})` } } },
       },
     });
-  }
-
-  function renderHomeMeter(month, spent, income) {
-    const block = document.getElementById("homeMeterBlock");
-    const track = currentTrack();
-    if (!track || !track.is_general) { block.classList.add("hidden"); return; }
-
-    const ym = todayISO().slice(0, 7);
-    const expectedRules = (recurring.rules || []).filter((r) =>
-      r.active && r.type === "income" && r.start_month <= ym && (!r.end_month || r.end_month >= ym) &&
-      !month.some((e) => e.type === "income" && e.category === r.category));
-    const expected = expectedRules.reduce((s, r) => s + Number(r.amount), 0);
-    const basis = income + expected;
-    if (!(basis > 0)) { block.classList.add("hidden"); return; }
-
-    const allowance = basis * SPEND_TARGET_PCT / 100;
-    const used = spent / allowance * 100;
-    const left = allowance - spent;
-    block.classList.remove("hidden");
-    document.getElementById("homeMeterText").textContent = `${fmtMoney(spent)} of ${fmtMoney(allowance)}`;
-    document.getElementById("homeMeterRight").textContent = left >= 0 ? `${fmtMoney(left)} left` : `${fmtMoney(-left)} over`;
-    document.getElementById("homeMeterRight").classList.toggle("over", left < 0);
-    const fill = document.getElementById("homeMeterFill");
-    fill.style.width = Math.min(used, 100) + "%";
-    fill.classList.toggle("over", used > 100);
-    fill.classList.toggle("warn", used > 85 && used <= 100);
-    document.getElementById("homeMeter").setAttribute("aria-valuenow", String(Math.round(Math.min(used, 100))));
-    document.getElementById("homeMeterNote").textContent = `${SPEND_TARGET_PCT}% of ${fmtMoney(basis)}${expected > 0 ? " expected income" : " income"}`;
   }
 
   document.getElementById("homeRecent").addEventListener("click", (ev) => {
