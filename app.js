@@ -1008,7 +1008,6 @@
 
   let categoryChart = null;
   let timeChart = null;
-  let pctChart = null;
   const SPEND_TARGET_PCT = 60;
 
   // One look for every chart: the page font, muted text, faint grid, dark tooltips.
@@ -1061,7 +1060,6 @@
     renderCategoryChart(expenses);
     renderTimeChart(expenses);
     renderYoyChart();
-    renderPctChart();
   }
 
   // ---------- measures: % change against earlier periods ----------
@@ -1168,83 +1166,6 @@
         responsive: true,
         plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtMoney(c.parsed.y)}` } } },
         scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { callback: (v) => fmtMoney(v) } } },
-      },
-    });
-  }
-
-  // Expenses as a share of income, month by month. Uses every month of the track
-  // (ignores the range and filters above, since a trend needs more than one month).
-  function renderPctChart() {
-    const ctx = document.getElementById("pctChart");
-    const emptyNote = document.getElementById("pctEmpty");
-    if (pctChart) { pctChart.destroy(); pctChart = null; }
-
-    const byMonth = {};
-    state.data.forEach((e) => {
-      const m = e.date.slice(0, 7);
-      const x = byMonth[m] || (byMonth[m] = { income: 0, expense: 0 });
-      if (e.type === "income") x.income += e.amount;
-      else if (e.type === "expense") x.expense += e.amount;
-    });
-    const months = Object.keys(byMonth).sort();
-    if (!months.some((m) => byMonth[m].income > 0)) {
-      ctx.classList.add("hidden");
-      emptyNote.classList.remove("hidden");
-      return;
-    }
-    ctx.classList.remove("hidden");
-    emptyNote.classList.add("hidden");
-
-    const labels = [];
-    for (let m = months[0]; m <= months[months.length - 1]; m = shiftMonth(m, 1)) labels.push(m);
-    const pct = labels.map((m) => {
-      const x = byMonth[m];
-      return x && x.income > 0 ? Math.round(x.expense / x.income * 1000) / 10 : null;
-    });
-
-    pctChart = new Chart(ctx, {
-      type: "line",
-      data: {
-        labels,
-        datasets: [
-          {
-            label: "Spent of income",
-            data: pct,
-            borderColor: "#364B59",
-            backgroundColor: "#364B59",
-            pointBackgroundColor: pct.map((v) => (v != null && v > SPEND_TARGET_PCT ? "#bd3978" : "#364B59")),
-            pointRadius: 4,
-            tension: 0.25,
-          },
-          {
-            label: `Target ${SPEND_TARGET_PCT}%`,
-            data: labels.map(() => SPEND_TARGET_PCT),
-            borderColor: "#6e98b5",
-            borderDash: [6, 6],
-            borderWidth: 2,
-            pointRadius: 0,
-            pointHitRadius: 0,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        plugins: {
-          legend: { labels: { boxWidth: 12, font: { size: 11 } } },
-          tooltip: {
-            callbacks: {
-              label: (c) => {
-                if (c.datasetIndex === 1) return c.dataset.label;
-                const x = byMonth[labels[c.dataIndex]];
-                return `Spent ${c.parsed.y.toFixed(1)}% (${fmtMoney(x.expense)} of ${fmtMoney(x.income)})`;
-              },
-            },
-          },
-        },
-        scales: {
-          x: { grid: { display: false } },
-          y: { beginAtZero: true, ticks: { callback: (v) => v + "%" } },
-        },
       },
     });
   }

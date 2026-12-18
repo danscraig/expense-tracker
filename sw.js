@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "expense-tracker-v36";
+﻿const CACHE_NAME = "expense-tracker-v37";
 const CORE_ASSETS = [
   "./",
   "./index.html",
