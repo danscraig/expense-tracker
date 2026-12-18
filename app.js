@@ -1026,7 +1026,7 @@
   }
 
   // "Accessible Orchid" data colors, taken from the theme used in 2026.pbix
-  const BASE_PALETTE = ["#364B59", "#C480A7", "#663466", "#6E98B5", "#67002E", "#5D8099", "#3F213F", "#EC64A9"];
+  const BASE_PALETTE = ["#364B59", "#EC64A9", "#6E98B5", "#663466", "#C480A7", "#67002E", "#5D8099", "#3F213F"];
   const SHADE_STEPS = [0, 0.35, -0.3, 0.6, -0.55];
 
   function shadeColor(hex, percent) {
