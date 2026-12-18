@@ -2405,18 +2405,21 @@
 
     // Many small categories get folded into one "Other" slice.
     let values = labels.map((l) => totals[l]);
+    let folded = false;
     if (labels.length > 8) {
+      folded = true;
       const rest = values.slice(7).reduce((s, v) => s + v, 0);
       labels = [...labels.slice(0, 7), "Other"];
       values = [...values.slice(0, 7), rest];
     }
     const pct = (v) => (v / total * 100).toFixed(1) + "%";
+    const sliceColor = (i) => (folded && i === labels.length - 1 ? "#9aa0a6" : paletteColor(i));
     document.getElementById("homePieLegend").innerHTML = labels.map((l, i) =>
-      `<li><span class="pie-dot" style="background:${paletteColor(i)}"></span><span class="pie-name">${escapeHtml(l)}</span><strong>${pct(values[i])}</strong></li>`).join("");
+      `<li><span class="pie-dot" style="background:${sliceColor(i)}"></span><span class="pie-name">${escapeHtml(l)}</span><strong>${pct(values[i])}</strong></li>`).join("");
 
     homePie = new Chart(document.getElementById("homePie"), {
       type: "pie",
-      data: { labels, datasets: [{ data: values, backgroundColor: labels.map((_, i) => paletteColor(i)), borderColor: "#ffffff", borderWidth: 2 }] },
+      data: { labels, datasets: [{ data: values, backgroundColor: labels.map((_, i) => sliceColor(i)), borderColor: "#ffffff", borderWidth: 2 }] },
       options: {
         responsive: true,
         maintainAspectRatio: false,
